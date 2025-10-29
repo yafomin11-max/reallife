@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetroLife Simulator</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .menu {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .menu-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        .menu-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .npc-chat {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .npc-text {
+            font-style: italic;
+            text-align: center;
+        }
+
+        .screen {
+            display: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .active {
+            display: block;
+        }
+
+        .job-item, .property-item, .car-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .action-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            margin-top: 5px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .back-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .slot-machine {
+            text-align: center;
+            font-size: 40px;
+            margin: 20px 0;
+        }
+
+        .spin-btn {
+            background: #ffd700;
+            color: black;
+            border: none;
+            border-radius: 25px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+
+        .crypto-price {
+            font-size: 18px;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Главный экран -->
+        <div class="header">
+            <h1>🏙️ MetroLife</h1>
+            <p>Симулятор жизни в большом городе</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div>💰 Баланс</div>
+                <div class="stat-value" id="balance">$1,000</div>
+            </div>
+            <div class="stat-item">
+                <div>⚡ Энергия</div>
+                <div class="stat-value" id="energy">100/100</div>
+            </div>
+            <div class="stat-item">
+                <div>😊 Настроение</div>
+                <div class="stat-value" id="happiness">100/100</div>
+            </div>
+            <div class="stat-item">
+                <div>⭐ Уровень</div>
+                <div class="stat-value" id="level">1</div>
+            </div>
+        </div>
+
+        <div class="npc-chat">
+            <div class="npc-text" id="npc-text">Привет! Добро пожаловать в MetroLife!</div>
+        </div>
+
+        <div class="menu">
+            <button class="menu-btn" onclick="showScreen('work')">💼 Работа</button>
+            <button class="menu-btn" onclick="showScreen('properties')">🏠 Недвижимость</button>
+            <button class="menu-btn" onclick="showScreen('cars')">🚗 Автосалон</button>
+            <button class="menu-btn" onclick="showScreen('casino')">🎰 Казино</button>
+            <button class="menu-btn" onclick="showScreen('crypto')">₿ Криптовалюта</button>
+            <button class="menu-btn" onclick="showScreen('transport')">🚌 Транспорт</button>
+            <button class="menu-btn" onclick="showScreen('map')">🗺️ Карта</button>
+            <button class="menu-btn" onclick="showScreen('profile')">👤 Профиль</button>
+        </div>
+
+        <!-- Экран работы -->
+        <div id="work" class="screen">
+            <h3>💼 Доступные работы</h3>
+            <div id="jobs-list">
+                <!-- Jobs will be loaded here -->
+            </div>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран недвижимости -->
+        <div id="properties" class="screen">
+            <h3>🏠 Недвижимость</h3>
+            <div id="properties-list">
+                <!-- Properties will be loaded here -->
+            </div>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран автосалона -->
+        <div id="cars" class="screen">
+            <h3>🚗 Автосалон</h3>
+            <div id="cars-list">
+                <!-- Cars will be loaded here -->
+            </div>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран казино -->
+        <div id="casino" class="screen">
+            <h3>🎰 Казино MetroLife</h3>
+            <div class="slot-machine">
+                <span id="slot1">🍒</span>
+                <span id="slot2">🍋</span>
+                <span id="slot3">🍊</span>
+            </div>
+            <button class="spin-btn" onclick="spinSlots()">🎰 Крутить ($50)</button>
+            <div id="casino-result"></div>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран криптовалюты -->
+        <div id="crypto" class="screen">
+            <h3>₿ Криптовалюта</h3>
+            <div class="crypto-price" id="btc-price">BTC: $45,230</div>
+            <div class="crypto-price" id="eth-price">ETH: $2,850</div>
+            <button class="action-btn" onclick="buyCrypto('BTC')">Купить BTC</button>
+            <button class="action-btn" onclick="buyCrypto('ETH')">Купить ETH</button>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран транспорта -->
+        <div id="transport" class="screen">
+            <h3>🚌 Транспорт</h3>
+            <button class="action-btn" onclick="useTransport('bus')">🚍 Автобус (-$3)</button>
+            <button class="action-btn" onclick="useTransport('metro')">🚇 Метро (-$5)</button>
+            <button class="action-btn" onclick="useTransport('taxi')">🚕 Такси (-$20)</button>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран карты -->
+        <div id="map" class="screen">
+            <h3>🗺️ Карта города</h3>
+            <div style="text-align: center; margin: 20px 0;">
+                <div>📍 Центр города</div>
+                <div>🏢 Деловой район</div>
+                <div>🏠 Жилой район</div>
+                <div>🚗 Автосалон</div>
+                <div>🎰 Игровой район</div>
+                <div>₿ Финансовый район</div>
+                <div>🚨 Тюрьма</div>
+            </div>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+
+        <!-- Экран профиля -->
+        <div id="profile" class="screen">
+            <h3>👤 Ваш профиль</h3>
+            <div id="profile-info">
+                <!-- Profile info will be loaded here -->
+            </div>
+            <button class="back-btn" onclick="showScreen('main')">⬅️ Назад</button>
+        </div>
+    </div>
+
+    <script>
+        // Игровые данные
+        let gameState = {
+            balance: 1000,
+            energy: 100,
+            happiness: 100,
+            level: 1,
+            experience: 0,
+            job: null,
+            house: null,
+            car: null
+        };
+
+        // Игровой контент
+        const gameContent = {
+            jobs: [
+                { id: 1, name: "Грузчик", salary: 100, energy: 20 },
+                { id: 2, name: "Курьер", salary: 150, energy: 15 },
+                { id: 3, name: "Официант", salary: 200, energy: 10 },
+                { id: 4, name: "Продавец", salary: 250, energy: 12 },
+                { id: 5, name: "Водитель", salary: 300, energy: 15 },
+                { id: 6, name: "Программист", salary: 800, energy: 6 }
+            ],
+            properties: [
+                { id: 1, name: "Маленькая квартира", price: 50000, income: 100 },
+                { id: 2, name: "Средняя квартира", price: 150000, income: 300 },
+                { id: 3, name: "Большой дом", price: 500000, income: 1000 },
+                { id: 4, name: "Вилла", price: 2000000, income: 5000 }
+            ],
+            cars: [
+                { id: 1, name: "Велосипед", price: 500, speed: 10 },
+                { id: 2, name: "Мопед", price: 5000, speed: 30 },
+                { id: 3, name: "Седан", price: 50000, speed: 60 },
+                { id: 4, name: "Джип", price: 150000, speed: 50 },
+                { id: 5, name: "Спорткар", price: 500000, speed: 120 }
+            ],
+            npcPhrases: [
+                "Привет! Как дела в городе?",
+                "Сегодня отличный день для заработка!",
+                "Слышал, в казино большие выигрыши!",
+                "Нужно работать усерднее, чтобы купить дом!",
+                "Криптовалюта сегодня растет!",
+                "Не забудь отдохнуть - энергия на исходе!",
+                "Город полон возможностей!",
+                "Удачи в твоих начинаниях!"
+            ]
+        };
+
+        // Инициализация Telegram Web App
+        let tg = Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        // Функции игры
+        function showScreen(screenName) {
+            // Скрыть все экраны
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Показать выбранный экран
+            if (screenName === 'main') {
+                // Главный экран - просто скрываем остальные
+                updateNPCPhrase();
+            } else {
+                document.getElementById(screenName).classList.add('active');
+                
+                // Загружаем контент для конкретного экрана
+                switch(screenName) {
+                    case 'work':
+                        loadJobs();
+                        break;
+                    case 'properties':
+                        loadProperties();
+                        break;
+                    case 'cars':
+                        loadCars();
+                        break;
+                    case 'profile':
+                        loadProfile();
+                        break;
+                    case 'crypto':
+                        updateCryptoPrices();
+                        break;
+                }
+            }
+        }
+
+        function updateNPCPhrase() {
+            const randomPhrase = gameContent.npcPhrases[Math.floor(Math.random() * gameContent.npcPhrases.length)];
+            document.getElementById('npc-text').textContent = randomPhrase;
+        }
+
+        function updateStats() {
+            document.getElementById('balance').textContent = `$${gameState.balance.toLocaleString()}`;
+            document.getElementById('energy').textContent = `${gameState.energy}/100`;
+            document.getElementById('happiness').textContent = `${gameState.happiness}/100`;
+            document.getElementById('level').textContent = gameState.level;
+        }
+
+        function loadJobs() {
+            const jobsList = document.getElementById('jobs-list');
+            jobsList.innerHTML = '';
+            
+            gameContent.jobs.forEach(job => {
+                const jobElement = document.createElement('div');
+                jobElement.className = 'job-item';
+                jobElement.innerHTML = `
+                    <strong>${job.name}</strong><br>
+                    💰 Зарплата: $${job.salary}<br>
+                    ⚡ Энергия: -${job.energy}<br>
+                    <button class="action-btn" onclick="work(${job.id})">Работать</button>
+                `;
+                jobsList.appendChild(jobElement);
+            });
+        }
+
+        function work(jobId) {
+            const job = gameContent.jobs.find(j => j.id === jobId);
+            
+            if (gameState.energy >= job.energy) {
+                gameState.balance += job.salary;
+                gameState.energy -= job.energy;
+                gameState.experience += 10;
+                
+                // Проверка уровня
+                if (gameState.experience >= 100) {
+                    gameState.level++;
+                    gameState.experience = 0;
+                    showMessage(`🎉 Поздравляем! Вы достигли уровня ${gameState.level}!`);
+                }
+                
+                updateStats();
+                showMessage(`💼 Вы поработали: ${job.name}\n💰 Заработано: $${job.salary}`);
+            } else {
+                showMessage('❌ Недостаточно энергии! Отдохните.');
+            }
+        }
+
+        function loadProperties() {
+            const propertiesList = document.getElementById('properties-list');
+            propertiesList.innerHTML = '';
+            
+            gameContent.properties.forEach(property => {
+                const propertyElement = document.createElement('div');
+                propertyElement.className = 'property-item';
+                propertyElement.innerHTML = `
+                    <strong>${property.name}</strong><br>
+                    💰 Цена: $${property.price.toLocaleString()}<br>
+                    📈 Доход: $${property.income}/день<br>
+                    <button class="action-btn" onclick="buyProperty(${property.id})">Купить</button>
+                `;
+                propertiesList.appendChild(propertyElement);
+            });
+        }
+
+        function buyProperty(propertyId) {
+            const property = gameContent.properties.find(p => p.id === propertyId);
+            
+            if (gameState.balance >= property.price) {
+                gameState.balance -= property.price;
+                gameState.house = property.name;
+                updateStats();
+                showMessage(`🎉 Поздравляем с покупкой!\n🏠 ${property.name}\n📈 Теперь вы получаете $${property.income} ежедневно!`);
+            } else {
+                showMessage('❌ Недостаточно денег для покупки!');
+            }
+        }
+
+        function loadCars() {
+            const carsList = document.getElementById('cars-list');
+            carsList.innerHTML = '';
+            
+            gameContent.cars.forEach(car => {
+                const carElement = document.createElement('div');
+                carElement.className = 'car-item';
+                carElement.innerHTML = `
+                    <strong>${car.name}</strong><br>
+                    💰 Цена: $${car.price.toLocaleString()}<br>
+                    🚀 Скорость: ${car.speed} км/ч<br>
+                    <button class="action-btn" onclick="buyCar(${car.id})">Купить</button>
+                `;
+                carsList.appendChild(carElement);
+            });
+        }
+
+        function buyCar(carId) {
+            const car = gameContent.cars.find(c => c.id === carId);
+            
+            if (gameState.balance >= car.price) {
+                gameState.balance -= car.price;
+                gameState.car = car.name;
+                updateStats();
+                showMessage(`🎉 Поздравляем с покупкой!\n🚗 ${car.name}\n🚀 Теперь вы быстрее перемещаетесь по городу!`);
+            } else {
+                showMessage('❌ Недостаточно денег для покупки!');
+            }
+        }
+
+        function spinSlots() {
+            if (gameState.balance < 50) {
+                showMessage('❌ Недостаточно денег для игры! Нужно $50.');
+                return;
+            }
+
+            gameState.balance -= 50;
+            
+            const symbols = ['🍒', '🍋', '🍊', '⭐', '7️⃣', '🔔'];
+            const result = [
+                symbols[Math.floor(Math.random() * symbols.length)],
+                symbols[Math.floor(Math.random() * symbols.length)],
+                symbols[Math.floor(Math.random() * symbols.length)]
+            ];
+
+            document.getElementById('slot1').textContent = result[0];
+            document.getElementById('slot2').textContent = result[1];
+            document.getElementById('slot3').textContent = result[2];
+
+            let win = 0;
+            if (result[0] === result[1] && result[1] === result[2]) {
+                if (result[0] === '7️⃣') {
+                    win = 1000;
+                } else {
+                    win = 200;
+                }
+            } else if (result[0] === result[1] || result[1] === result[2]) {
+                win = 50;
+            }
+
+            if (win > 0) {
+                gameState.balance += win;
+                showMessage(`🎉 Вы выиграли $${win}!`);
+            } else {
+                showMessage('😔 Попробуйте еще раз!');
+            }
+
+            updateStats();
+        }
+
+        function updateCryptoPrices() {
+            const btcPrice = 45000 + Math.random() * 10000;
+            const ethPrice = 2500 + Math.random() * 1000;
+            
+            document.getElementById('btc-price').textContent = `BTC: $${Math.floor(btcPrice).toLocaleString()}`;
+            document.getElementById('eth-price').textContent = `ETH: $${Math.floor(ethPrice).toLocaleString()}`;
+        }
+
+        function buyCrypto(coin) {
+            showMessage(`₿ Покупка ${coin}...\n(В разработке)`);
+        }
+
+        function useTransport(type) {
+            const costs = { bus: 3, metro: 5, taxi: 20 };
+            
+            if (gameState.balance >= costs[type]) {
+                gameState.balance -= costs[type];
+                updateStats();
+                showMessage(`🚍 Вы воспользовались транспортом: ${type}\n💵 Стоимость: $${costs[type]}`);
+            } else {
+                showMessage('❌ Недостаточно денег для поездки!');
+            }
+        }
+
+        function loadProfile() {
+            const profileInfo = document.getElementById('profile-info');
+            profileInfo.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <strong>👤 Игрок:</strong> User<br>
+                    <strong>⭐ Уровень:</strong> ${gameState.level}<br>
+                    <strong>📊 Опыт:</strong> ${gameState.experience}/100<br>
+                    <strong>💰 Баланс:</strong> $${gameState.balance.toLocaleString()}<br>
+                    <strong>⚡ Энергия:</strong> ${gameState.energy}/100<br>
+                    <strong>😊 Настроение:</strong> ${gameState.happiness}/100
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <strong>Имущество:</strong><br>
+                    🏠 Дом: ${gameState.house || 'Нет'}<br>
+                    🚗 Машина: ${gameState.car || 'Нет'}<br>
+                    💼 Работа: ${gameState.job || 'Безработный'}
+                </div>
+            `;
+        }
+
+        function showMessage(message) {
+            tg.showPopup({
+                title: 'MetroLife',
+                message: message,
+                buttons: [{ type: 'ok' }]
+            });
+        }
+
+        // Инициализация игры
+        updateStats();
+        updateNPCPhrase();
+        
+        // Обновляем фразы NPC каждые 30 секунд
+        setInterval(updateNPCPhrase, 30000);
+        
+        // Восстановление энергии каждую минуту
+        setInterval(() => {
+            if (gameState.energy < 100) {
+                gameState.energy = Math.min(100, gameState.energy + 1);
+                updateStats();
+            }
+        }, 60000);
+    </script>
+</body>
+</html>
